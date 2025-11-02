@@ -1,0 +1,54 @@
+redis:
+  host: redis
+  port: 6379
+  channel: news
+
+mongo:
+  host: mongo
+  port: 27017
+  db: newsdb
+  collection: articles
+
+fetcher:
+  fetch_interval_seconds: 180
+  max_entries_per_feed: 20
+  max_summary_chars: 500
+  rss_feeds:
+    - https://www.theverge.com/rss/index.xml
+    - https://www.ynet.co.il/tech/.front/rss
+
+processor:
+  tech_keywords:
+    - ai
+    - machine learning
+    - data
+    - cloud
+    - docker
+    - kubernetes
+    - linux
+    - database
+    - sql
+    - android
+    - ios
+    - iphone
+    - pixel
+    - google
+    - apple
+    - microsoft
+    - aws
+    - azure
+    - gpu
+    - chip
+    - semiconductor
+    - tech
+    - windows
+    - python
+    - java
+    - cyber
+    - networking
+    - openshift
+    - vscode
+    - mail
+
+frontend:
+  template_path: /app/template.html

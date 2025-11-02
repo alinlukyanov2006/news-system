@@ -1,0 +1,83 @@
+version: "3.9"
+name: news-system
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: news_redis
+    networks: [news_net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  mongo:
+    image: mongo:7
+    container_name: news_mongo
+    networks: [news_net]
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  news-fetcher:
+    build: ./news-fetcher
+    container_name: news_fetcher
+    env_file: [.env]
+    networks: [news_net]
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "${FETCHER_PORT}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python - <<'PY'\nimport urllib.request;print(urllib.request.urlopen('http://localhost:8000/health').read())\nPY"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  news-processor:
+    build: ./news-processor
+    container_name: news_processor
+    env_file: [.env]
+    networks: [news_net]
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    ports:
+      - "${PROCESSOR_PORT}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python - <<'PY'\nimport urllib.request;print(urllib.request.urlopen('http://localhost:8000/health').read())\nPY"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  news-frontend:
+    build: ./news-frontend
+    container_name: news_frontend
+    env_file: [.env]
+    networks: [news_net]
+    depends_on:
+      news-processor:
+        condition: service_started
+      mongo:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python - <<'PY'\nimport urllib.request;print(urllib.request.urlopen('http://localhost:8000/health').read())\nPY"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  news_net:
+
+volumes:
+  mongo_data:
